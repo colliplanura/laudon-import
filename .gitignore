@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.venv/
+venv/
+.env
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# packaging
+build/
+dist/
+*.egg-info/
+
+# local runtime
+state*.json
+*.log
