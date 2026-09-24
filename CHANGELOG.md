@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes neste projeto serão documentadas aqui.
 
+## [0.2.0] - 2026-09-24
+
+### Adicionado
+- Badges, metadados do autor e do modelo LLM no README.
+- Versionamento semântico formalizado para o projeto.
+- Pipeline de empacotamento executável para distribuição multiplataforma.
+- Scripts e workflow de release para gerar artefatos em macOS, Windows e Linux.
+
+### Ajustado
+- CLI e documentação alinhadas ao fluxo real via listener DICOM do Horos.
+- Remoção do parâmetro `--horos-root` da interface ativa, mantendo compatibilidade histórica apenas como fallback não funcional.
+
+### Corrigido
+- Atualização do changelog para refletir o estado do release atual.
+
 ## [0.1.0] - 2026-09-24
 
 ### Adicionado

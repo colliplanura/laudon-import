@@ -1,6 +1,23 @@
 # Laudon Import
 
-Ferramenta para baixar estudos DICOM de um portal Laudon e enviá-los ao listener DICOM do Horos usando o protocolo DICOM C-STORE.
+[![GitHub Repo](https://img.shields.io/badge/GitHub-colliplanura%2Flaudon--import-181717?logo=github)](https://github.com/colliplanura/laudon-import)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-0.2.0-blue.svg)](https://github.com/colliplanura/laudon-import/releases)
+[![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-4B8BBE?logo=windows)](https://github.com/colliplanura/laudon-import/releases)
+[![Status](https://img.shields.io/badge/Status-Validated%20in%20production-success)](https://github.com/colliplanura/laudon-import)
+
+Ferramenta para baixar estudos DICOM do portal Laudon e enviá-los ao listener DICOM do Horos usando o protocolo DICOM C-STORE.
+
+## Autor
+
+- Sandro Colli
+
+## Desenvolvimento assistido por IA
+
+- Modelo LLM: MAI-Code-1.1-Flash
+- Versão do projeto: 0.2.0
+- Versionamento semântico: adotado desde esta release
 
 ## Visão geral
 
@@ -13,7 +30,7 @@ Este projeto nasceu a partir de um script monolítico que já realizava:
 - envio ao listener DICOM do Horos;
 - controle de estado para evitar reprocessamento.
 
-A organização atual separa essas responsabilidades em módulos Python e cria uma interface CLI moderna, com testes automatizados e documentação básica.
+A organização atual separa essas responsabilidades em módulos Python e cria uma interface CLI moderna, com testes automatizados, documentação e empacotamento distribuível.
 
 ## Requisitos
 
@@ -32,7 +49,7 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-Para instalar dependências extras de desenvolvimento:
+Para instalar dependências extras de desenvolvimento e empacotamento:
 
 ```bash
 python -m pip install -e '.[dev]'
@@ -49,7 +66,7 @@ python -m pip install -e '.[prod]'
 ### 1. Via JSON local
 
 ```bash
-laudon-import --json exames.json --horos-root "/Users/seu-usuario/Documents/Horos Data" --dicom-listener
+laudon-import --json exames.json --dicom-listener
 ```
 
 ### 2. Via portal Laudon
@@ -59,14 +76,13 @@ laudon-import \
   --api-url "https://laudon.onrad.com.br/index.php" \
   --api-body "action=getAttachedListPagination&module=Study" \
   --cookie "PHPSESSID=SEU_COOKIE; worklistLines=100" \
-  --horos-root "/Users/seu-usuario/Documents/Horos Data" \
   --dicom-listener
 ```
 
 ### 3. Detectando sessão automaticamente do Chrome
 
 ```bash
-laudon-import --chrome-profile "Default" --horos-root "/Users/seu-usuario/Documents/Horos Data" --dicom-listener
+laudon-import --chrome-profile "Default" --dicom-listener
 ```
 
 ### 4. Execução única
@@ -89,6 +105,11 @@ laudon-import --api-url "https://laudon.onrad.com.br/index.php" --cookie "PHPSES
 ├── CHANGELOG.md
 ├── pyproject.toml
 ├── .gitignore
+├── .github/
+│   └── workflows/
+│       └── release.yml
+├── scripts/
+│   └── build_release_artifacts.py
 ├── src/
 │   └── laudon_import/
 │       ├── __init__.py
@@ -119,7 +140,25 @@ laudon-import --api-url "https://laudon.onrad.com.br/index.php" --cookie "PHPSES
 
 - A importação direta no banco do Horos foi removida como fallback. O fluxo suportado é via listener DICOM.
 - O listener do Horos precisa estar em execução e aceitando associações C-STORE.
+- O parâmetro `--horos-root` foi removido da interface principal porque não participa do fluxo ativo com listener DICOM. Ele continua aceito apenas por compatibilidade com versões legadas, mas é ignorado quando o modo listener está em uso.
 - Em ambientes sem `dcmtk` ou `pynetdicom`, o envio pode falhar e a aplicação informa claramente o que falta.
+
+## Empacotamento executável
+
+A aplicação pode ser empacotada em executáveis para macOS, Windows e Linux por meio do workflow de release em GitHub Actions, que gera artefatos para cada plataforma automaticamente.
+
+### Build local
+
+```bash
+python -m pip install -e '.[dev]'
+python scripts/build_release_artifacts.py
+```
+
+### Binários gerados
+
+- macOS: `dist/laudon-import-macos.zip`
+- Windows: `dist/laudon-import-windows.zip`
+- Linux (Ubuntu): `dist/laudon-import-linux.zip`
 
 ## Testes
 

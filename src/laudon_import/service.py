@@ -8,7 +8,7 @@ from pathlib import Path
 
 from laudon_import.dicom import default_dicom_ae_title, require_listener_import_mode, send_dicom_files_via_listener
 from laudon_import.http_client import fetch_entries_from_api, http_get_bytes
-from laudon_import.paths import detect_chrome_session_id, resolve_horos_root
+from laudon_import.paths import detect_chrome_session_id
 from laudon_import.selectors import (
     DEFAULT_ONRAD_API_URL,
     build_download_state_key,
@@ -120,7 +120,6 @@ def run_cycle(
     skip_reindex: bool = False,
 ) -> int:
     api_cookie = _build_api_cookie(session_id, cookie, worklist_lines, chrome_profile)
-    horos_root_path = resolve_horos_root(horos_root)
 
     if json_path:
         json_file = Path(json_path).expanduser()

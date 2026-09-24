@@ -1,0 +1,60 @@
+name: Build Release Artifacts
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact: laudon-import-macos
+            platform: macos
+          - os: ubuntu-latest
+            artifact: laudon-import-linux
+            platform: linux
+          - os: windows-latest
+            artifact: laudon-import-windows
+            platform: windows
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]'
+
+      - name: Build executable
+        shell: bash
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --name ${{ matrix.artifact }} src/laudon_import/__main__.py
+          ls -R dist
+
+      - name: Package artifact
+        shell: bash
+        run: |
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            cp dist/${{ matrix.artifact }}.exe dist/${{ matrix.artifact }}.exe
+          fi
+          mkdir -p release
+          cp dist/${{ matrix.artifact }}* release/
+          zip -j release/${{ matrix.artifact }}.zip release/*
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: release/*.zip

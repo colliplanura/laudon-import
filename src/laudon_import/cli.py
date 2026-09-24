@@ -18,7 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cookie", help="Cookie completo da sessao, ex.: PHPSESSID=abc123; worklistLines=100")
     parser.add_argument("--loop-interval", type=int, default=120, help="Intervalo em segundos entre execucoes do ciclo. Padrão: 120")
     parser.add_argument("--once", action="store_true", help="Executa apenas uma vez e encerra; o padrão é rodar em loop de 2 minutos")
-    parser.add_argument("--horos-root", help="Diretorio raiz do Horos, ex: .../Horos Data")
+    parser.add_argument("--horos-root", help=argparse.SUPPRESS)
     parser.add_argument("--database-dir", help="Diretorio de destino dos DICOMs no Horos (opcional). Padrão: DATABASE.noindex/60000")
     parser.add_argument("--incoming-dir", action="store_true", help="Copia tambem para INCOMING.noindex")
     parser.add_argument("--username", help="Usuario basico para downloads autenticados")
