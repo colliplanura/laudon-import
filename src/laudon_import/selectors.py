@@ -125,6 +125,7 @@ def build_download_state_key(item: dict[str, Any]) -> str | None:
         item,
         "study_uid",
         "studyUID",
+        "studyUid",
         "StudyInstanceUID",
         "studyId",
         "study_id",
@@ -145,9 +146,17 @@ def build_download_state_key(item: dict[str, Any]) -> str | None:
 
 def filter_new_entries(entries: list[dict[str, Any]], downloaded: set[str]) -> list[dict[str, Any]]:
     filtered: list[dict[str, Any]] = []
+    seen_keys = set(downloaded)
+    seen_urls: set[str] = set()
     for item in entries:
         state_key = build_download_state_key(item)
-        if state_key is not None and state_key in downloaded:
+        url = build_download_url(item)
+        already_seen = state_key in seen_keys or (url is not None and url in seen_urls)
+        if state_key is not None:
+            seen_keys.add(state_key)
+        if url is not None:
+            seen_urls.add(url)
+        if already_seen:
             continue
         filtered.append(item)
     return filtered

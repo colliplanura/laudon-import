@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-dicom-listener", dest="dicom_listener", action="store_false", help="Desativa o listener DICOM e bloqueia a importacao")
     parser.add_argument("--dicom-host", default="127.0.0.1", help="Host do listener DICOM do Horos. Padrão: 127.0.0.1")
     parser.add_argument("--dicom-port", type=int, default=11112, help="Porta do listener DICOM do Horos. Padrão: 11112")
-    parser.add_argument("--dicom-called-ae", default=None, help="AE Title do Horos listener. Padrão: nome do host local")
+    parser.add_argument("--dicom-called-ae", default=None, help="AE Title do listener. Padrão: configuração do Horos para destino local no macOS; nome do host como fallback")
     parser.add_argument("--dicom-calling-ae", default="HOROS_IMPORTER", help="AE Title local usado para enviar DICOM ao Horos")
     return parser
 

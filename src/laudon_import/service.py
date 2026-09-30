@@ -6,7 +6,13 @@ import time
 import zipfile
 from pathlib import Path
 
-from laudon_import.dicom import default_dicom_ae_title, require_listener_import_mode, send_dicom_files_via_listener
+from laudon_import.dicom import (
+    DicomListenerError,
+    check_dicom_listener,
+    default_dicom_ae_title,
+    require_listener_import_mode,
+    send_dicom_files_via_listener,
+)
 from laudon_import.http_client import fetch_entries_from_api, http_get_bytes
 from laudon_import.paths import detect_chrome_session_id
 from laudon_import.selectors import (
@@ -50,23 +56,27 @@ def download_and_extract(item: dict, tmp_root: Path, username: str | None = None
         or "study"
     )
     safe_name = "".join(ch for ch in str(item_name) if ch.isalnum() or ch in ("-", "_", ".")) or "study"
-    work_dir = tmp_root / safe_name
-    work_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = Path(tempfile.mkdtemp(prefix=f"{safe_name}_", dir=tmp_root))
 
     archive_path = work_dir / f"{safe_name}.zip"
     archive_bytes = http_get_bytes(download_url, username, password)
     archive_path.write_bytes(archive_bytes)
 
-    if zipfile.is_zipfile(archive_path):
-        with zipfile.ZipFile(archive_path) as zf:
-            zf.extractall(work_dir)
-    elif archive_path.suffix.lower() in {".dcm", ".dicom"}:
-        archive_path.rename(work_dir / archive_path.name)
-    else:
-        extracted = collect_dcm_files(work_dir)
-        if not extracted:
-            raise ValueError(f"Nenhum arquivo DICOM encontrado para {download_url}")
-        return extracted
+    if not zipfile.is_zipfile(archive_path):
+        prefix = archive_bytes[:512].lstrip().lower()
+        if not archive_bytes:
+            response_kind = "resposta vazia"
+        elif prefix.startswith((b"<!doctype html", b"<html")):
+            response_kind = "HTML"
+        else:
+            response_kind = "conteudo nao ZIP"
+        raise ValueError(
+            f"Resposta de download nao e um ZIP valido ({response_kind}, {len(archive_bytes)} bytes): {download_url}. "
+            "Verifique a autenticacao e a disponibilidade do repositorio."
+        )
+
+    with zipfile.ZipFile(archive_path) as zf:
+        zf.extractall(work_dir)
 
     extracted = collect_dcm_files(work_dir)
     if not extracted:
@@ -150,7 +160,7 @@ def run_cycle(
     pending = filter_new_entries(entries, downloaded)
     skipped = len(entries) - len(pending)
     if skipped:
-        print(f"Pulando {skipped} exame(s) ja baixados em {state_path}.")
+        print(f"Pulando {skipped} exame(s) ja baixados ou repetidos (historico: {state_path}).")
 
     if not pending:
         print("Todos os exames ja foram processados. O loop aguardara o proximo ciclo sem downloads adicionais.")
@@ -163,11 +173,19 @@ def run_cycle(
         return 0
 
     require_listener_import_mode(dicom_listener, database_dir)
-    dicom_called_ae = dicom_called_ae or default_dicom_ae_title()
+    dicom_called_ae = dicom_called_ae or default_dicom_ae_title(dicom_host)
+    print(f"Listener: {dicom_host}:{dicom_port} | Called AE Title: {dicom_called_ae} | Calling AE Title: {dicom_calling_ae}")
+    try:
+        check_dicom_listener(dicom_host, dicom_port, dicom_called_ae, dicom_calling_ae)
+    except DicomListenerError as exc:
+        print(f"[ERROR] {exc}", file=__import__('sys').stderr)
+        return 1
+
     processed_keys: set[str] = set(downloaded)
-    tmp_dir = tempfile.TemporaryDirectory(prefix="horos_import_") if not keep_temp else tempfile.mkdtemp(prefix="horos_import_")
+    tmp_root = Path(tempfile.mkdtemp(prefix="horos_import_"))
     try:
         total_sent = 0
+        had_errors = False
         for index, item in enumerate(pending, start=1):
             state_key = build_download_state_key(item)
             try:
@@ -177,26 +195,35 @@ def run_cycle(
                     continue
                 auth_user, auth_pass = item_auth(item, username, password)
                 print(f"[DOWNLOAD {index}/{len(pending)}] {url}")
-                files = download_and_extract(item, Path(tmp_dir.name), auth_user, auth_pass)
+                files = download_and_extract(item, tmp_root, auth_user, auth_pass)
                 sent = send_dicom_files_via_listener(files, dicom_host, dicom_port, dicom_called_ae, dicom_calling_ae)
                 total_sent += sent
+                if not files or sent != len(files):
+                    raise RuntimeError(f"Envio incompleto: {sent}/{len(files)} arquivos. Estudo mantido pendente para nova tentativa.")
                 if state_key is not None:
                     processed_keys.add(state_key)
+                    write_downloaded_state(state_path, processed_keys)
                 print(f"[LISTENER] {sent} arquivos enviados ao Horos via DICOM listener em {dicom_host}:{dicom_port}")
+            except DicomListenerError as exc:
+                had_errors = True
+                print(f"[ERROR] {index}: {exc}\nCiclo interrompido; exames pendentes serao tentados no proximo ciclo.", file=__import__('sys').stderr)
+                break
             except Exception as exc:  # pragma: no cover - intentionally broad for CLI workflow
+                had_errors = True
                 print(f"[ERROR] {index}: {exc}", file=__import__('sys').stderr)
 
         if total_sent == 0:
             print("Nenhum arquivo DICOM foi enviado ao listener do Horos.", file=__import__('sys').stderr)
             return 1
 
-        write_downloaded_state(state_path, processed_keys)
         print(f"Arquivo(s) DICOM enviados ao Horos via listener: {total_sent}")
         print(f"Listener: {dicom_host}:{dicom_port}")
-        return 0
+        return 1 if had_errors else 0
     finally:
         if not keep_temp:
-            shutil.rmtree(tmp_dir.name, ignore_errors=True)
+            shutil.rmtree(tmp_root, ignore_errors=True)
+        else:
+            print(f"Arquivos temporarios mantidos em {tmp_root}")
 
 
 def os_environ_get(name: str) -> str | None:

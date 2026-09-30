@@ -97,6 +97,21 @@ laudon-import --json exames.json --once --state-file ~/.horos_import_state.json
 laudon-import --api-url "https://laudon.onrad.com.br/index.php" --cookie "PHPSESSID=SEU_COOKIE" --loop-interval 120
 ```
 
+### AE Title do Horos
+
+Para um listener local no macOS, o importador lê o `AETITLE` nas preferências do Horos. Se essa configuração não estiver disponível, usa o nome do computador, limitado a 16 caracteres. Para um listener remoto, informe o AE Title explicitamente.
+
+O erro `Called AE title not recognised` indica que o destino recusou o AE Title usado na associação. Confira o valor em **Horos → Preferences → Listener** e informe-o exatamente como configurado:
+
+```bash
+./laudon-import-macos --cookie "PHPSESSID=SEU_COOKIE" \
+  --dicom-called-ae "AE_DO_HOROS" --once
+```
+
+O programa mostra o host, a porta e os AE Titles e verifica a conexão por C-ECHO antes dos downloads, usando `pynetdicom` ou `echoscu`. Se nenhum deles estiver disponível, verifica no primeiro envio. Uma falha de associação interrompe o ciclo e mantém os exames pendentes. Estudos ou URLs repetidos na mesma lista são baixados uma única vez; o histórico só registra um estudo após o envio completo.
+
+Uma resposta de download vazia, HTML ou não reconhecida como ZIP é um erro separado da associação DICOM. O programa informa o tipo e o tamanho da resposta; esse estudo permanece pendente para nova tentativa.
+
 ## Estrutura do projeto
 
 ```text
@@ -150,9 +165,11 @@ A aplicação pode ser empacotada em executáveis para macOS, Windows e Linux po
 ### Build local
 
 ```bash
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[dev,prod]'
 python scripts/build_release_artifacts.py
 ```
+
+Os extras `prod` incluem `pydicom` e `pynetdicom` no executável para verificar o listener e enviar os arquivos sem depender de `storescu` externo.
 
 ### Binários gerados
 
