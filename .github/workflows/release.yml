@@ -15,13 +15,10 @@ jobs:
         include:
           - os: macos-latest
             artifact: laudon-import-macos
-            platform: macos
           - os: ubuntu-latest
             artifact: laudon-import-linux
-            platform: linux
           - os: windows-latest
             artifact: laudon-import-windows
-            platform: windows
 
     steps:
       - name: Checkout code
@@ -46,15 +43,24 @@ jobs:
       - name: Package artifact
         shell: bash
         run: |
-          if [ "${{ matrix.platform }}" = "windows" ]; then
-            cp dist/${{ matrix.artifact }}.exe dist/${{ matrix.artifact }}.exe
-          fi
-          mkdir -p release
-          cp dist/${{ matrix.artifact }}* release/
-          zip -j release/${{ matrix.artifact }}.zip release/*
+          python - "${{ matrix.artifact }}" <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          artifact = sys.argv[1]
+          suffix = ".exe" if os.name == "nt" else ""
+          executable = Path("dist") / f"{artifact}{suffix}"
+          release = Path("release")
+          release.mkdir(exist_ok=True)
+          with ZipFile(release / f"{artifact}.zip", "w", ZIP_DEFLATED) as archive:
+              archive.write(executable, arcname=executable.name)
+          PY
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: release/*.zip
+          path: release/${{ matrix.artifact }}.zip
+          if-no-files-found: error
