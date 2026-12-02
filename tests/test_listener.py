@@ -26,6 +26,25 @@ def test_legacy_horos_preferences(monkeypatch):
     assert run.call_args.args[0][2] == "com.horosproject.horos"
 
 
+def test_local_port_uses_horos_preferences(monkeypatch):
+    monkeypatch.setattr(dicom.sys, "platform", "darwin")
+    run = Mock(return_value=SimpleNamespace(returncode=0, stdout="1044\n"))
+    monkeypatch.setattr(dicom.subprocess, "run", run)
+    assert dicom.default_dicom_port() == 1044
+    assert run.call_args.args[0] == ["/usr/bin/defaults", "read", "org.horosproject.horos", "AEPORT"]
+
+
+@pytest.mark.parametrize("value", ["invalid", "0", "65536"])
+def test_invalid_horos_port_uses_fallback(monkeypatch, value):
+    monkeypatch.setattr(dicom.sys, "platform", "darwin")
+    monkeypatch.setattr(
+        dicom.subprocess,
+        "run",
+        Mock(return_value=SimpleNamespace(returncode=0, stdout=f"{value}\n")),
+    )
+    assert dicom.default_dicom_port() == 11112
+
+
 @pytest.mark.parametrize("failure", [OSError(), subprocess.TimeoutExpired("defaults", 5)])
 def test_missing_preferences_preserve_hostname_fallback(monkeypatch, failure):
     monkeypatch.setattr(dicom.sys, "platform", "darwin")
@@ -54,7 +73,7 @@ def test_native_listener_check(monkeypatch, established, status):
     if established and status == 0:
         dicom.check_dicom_listener("127.0.0.1", 11112, "HOROS", "IMPORTER")
     else:
-        with pytest.raises(dicom.DicomListenerError, match="--dicom-called-ae"):
+        with pytest.raises(dicom.DicomListenerError, match="--dicom-port"):
             dicom.check_dicom_listener("127.0.0.1", 11112, "HOROS", "IMPORTER")
     ae.associate.assert_called_once_with("127.0.0.1", 11112, ae_title="HOROS")
     assert association.release.call_count == int(established)

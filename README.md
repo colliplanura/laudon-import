@@ -3,7 +3,7 @@
 [![GitHub Repo](https://img.shields.io/badge/GitHub-colliplanura%2Flaudon--import-181717?logo=github)](https://github.com/colliplanura/laudon-import)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.2.0-blue.svg)](https://github.com/colliplanura/laudon-import/releases)
+[![Version](https://img.shields.io/badge/Version-0.3.0-blue.svg)](https://github.com/colliplanura/laudon-import/releases)
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-4B8BBE?logo=windows)](https://github.com/colliplanura/laudon-import/releases)
 [![Status](https://img.shields.io/badge/Status-Validated%20in%20production-success)](https://github.com/colliplanura/laudon-import)
 
@@ -16,7 +16,7 @@ Ferramenta para baixar estudos DICOM do portal Laudon e enviá-los ao listener D
 ## Desenvolvimento assistido por IA
 
 - Modelo LLM: MAI-Code-1.1-Flash
-- Versão do projeto: 0.2.0
+- Versão do projeto: 0.3.0
 - Versionamento semântico: adotado desde esta release
 
 ## Visão geral
@@ -36,7 +36,7 @@ A organização atual separa essas responsabilidades em módulos Python e cria u
 
 - Python 3.10+
 - Acesso ao portal Laudon com sessão válida
-- Horos com listener DICOM ativado em `127.0.0.1:11112` (ou configuração equivalente)
+- Horos com listener DICOM ativado (o importador detecta `AEPORT` e `AETITLE` automaticamente no macOS)
 - Opcional: `dcmtk` (`storescu`, `dcmconv`, `dcmdump`, `dcmdjpeg`) para normalização do fluxo
 - Opcional: `pydicom` e `pynetdicom` para envio nativo em Python
 
@@ -97,14 +97,15 @@ laudon-import --json exames.json --once --state-file ~/.horos_import_state.json
 laudon-import --api-url "https://laudon.onrad.com.br/index.php" --cookie "PHPSESSID=SEU_COOKIE" --loop-interval 120
 ```
 
-### AE Title do Horos
+### Porta e AE Title do Horos
 
-Para um listener local no macOS, o importador lê o `AETITLE` nas preferências do Horos. Se essa configuração não estiver disponível, usa o nome do computador, limitado a 16 caracteres. Para um listener remoto, informe o AE Title explicitamente.
+Para um listener local no macOS, o importador lê `AEPORT` e `AETITLE` nas preferências do Horos. Se a porta não estiver disponível, usa `11112`; se o AE Title não estiver disponível, usa o nome do computador, limitado a 16 caracteres. Para um listener remoto, informe ambos explicitamente.
 
 O erro `Called AE title not recognised` indica que o destino recusou o AE Title usado na associação. Confira o valor em **Horos → Preferences → Listener** e informe-o exatamente como configurado:
 
 ```bash
 ./laudon-import-macos --cookie "PHPSESSID=SEU_COOKIE" \
+  --dicom-port 11112 \
   --dicom-called-ae "AE_DO_HOROS" --once
 ```
 

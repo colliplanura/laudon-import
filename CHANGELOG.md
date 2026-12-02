@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes neste projeto serão documentadas aqui.
 
+## [0.3.0] - 2026-12-01
+
+### Adicionado
+- Detecção automática da porta e do AE Title do listener local nas preferências do Horos no macOS.
+- Verificação da associação DICOM por C-ECHO antes dos downloads.
+
+### Corrigido
+- Estudos repetidos na mesma lista são baixados apenas uma vez, e o histórico registra somente envios completos.
+- Diagnósticos de falha de associação orientam a conferir a porta e o AE Title.
+
 ## [0.2.0] - 2026-09-24
 
 ### Adicionado

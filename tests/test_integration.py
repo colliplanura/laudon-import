@@ -129,6 +129,20 @@ def test_explicit_called_ae_takes_precedence_and_keep_temp_works(tmp_path, monke
     assert (work_root / "image.dcm").exists()
 
 
+def test_automatic_listener_settings_use_horos_preferences(tmp_path, monkeypatch):
+    json_path = tmp_path / "studies.json"
+    json_path.write_text(json.dumps([{"study_uid": "1.2.3"}]))
+    monkeypatch.setattr("laudon_import.service.default_dicom_port", lambda host: 1044)
+    monkeypatch.setattr("laudon_import.service.default_dicom_ae_title", lambda host: "OSIRIX_MEZO")
+    checked = []
+    monkeypatch.setattr("laudon_import.service.check_dicom_listener", lambda *args: checked.append(args))
+    monkeypatch.setattr("laudon_import.service.download_and_extract", lambda *args: [Path("image.dcm")])
+    monkeypatch.setattr("laudon_import.service.send_dicom_files_via_listener", lambda *args: 1)
+
+    assert run_cycle(json_path=str(json_path), state_file=str(tmp_path / "state.json")) == 0
+    assert checked == [("127.0.0.1", 1044, "OSIRIX_MEZO", "HOROS_IMPORTER")]
+
+
 def test_dry_run_does_not_contact_listener(tmp_path, monkeypatch):
     json_path = tmp_path / "studies.json"
     json_path.write_text(json.dumps([{"study_uid": "1.2.3"}]))

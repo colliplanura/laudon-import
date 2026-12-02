@@ -10,6 +10,7 @@ from laudon_import.dicom import (
     DicomListenerError,
     check_dicom_listener,
     default_dicom_ae_title,
+    default_dicom_port,
     require_listener_import_mode,
     send_dicom_files_via_listener,
 )
@@ -123,7 +124,7 @@ def run_cycle(
     reset_state: bool = False,
     dicom_listener: bool = True,
     dicom_host: str = "127.0.0.1",
-    dicom_port: int = 11112,
+    dicom_port: int | None = None,
     dicom_called_ae: str | None = None,
     dicom_calling_ae: str = "HOROS_IMPORTER",
     once: bool = False,
@@ -173,6 +174,8 @@ def run_cycle(
         return 0
 
     require_listener_import_mode(dicom_listener, database_dir)
+    if dicom_port is None:
+        dicom_port = default_dicom_port(dicom_host)
     dicom_called_ae = dicom_called_ae or default_dicom_ae_title(dicom_host)
     print(f"Listener: {dicom_host}:{dicom_port} | Called AE Title: {dicom_called_ae} | Calling AE Title: {dicom_calling_ae}")
     try:

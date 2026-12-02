@@ -18,26 +18,49 @@ class DicomListenerError(RuntimeError):
     """The listener cannot accept an association with the configured destination."""
 
 
-def default_dicom_ae_title(dicom_host: str = "127.0.0.1") -> str:
+def _local_horos_preference(key: str, dicom_host: str) -> str | None:
     try:
         is_local = ipaddress.ip_address(dicom_host).is_loopback
     except ValueError:
         is_local = dicom_host.lower() == "localhost"
 
-    if sys.platform == "darwin" and is_local:
-        for domain in ("org.horosproject.horos", "com.horosproject.horos"):
-            try:
-                result = subprocess.run(
-                    ["/usr/bin/defaults", "read", domain, "AETITLE"],
-                    capture_output=True, text=True, timeout=5,
-                )
-            except (OSError, subprocess.TimeoutExpired):
-                continue
-            if result.returncode == 0 and result.stdout.strip():
-                return result.stdout.strip()
+    if sys.platform != "darwin" or not is_local:
+        return None
+
+    for domain in ("org.horosproject.horos", "com.horosproject.horos"):
+        try:
+            result = subprocess.run(
+                ["/usr/bin/defaults", "read", domain, key],
+                capture_output=True, text=True, timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        value = result.stdout.strip()
+        if result.returncode == 0 and value:
+            return value
+    return None
+
+
+def default_dicom_ae_title(dicom_host: str = "127.0.0.1") -> str:
+    configured = _local_horos_preference("AETITLE", dicom_host)
+    if configured:
+        return configured
 
     host = socket.gethostname().split(".")[0] or "HOROS_IMPORTER"
     return host[:16] if len(host) > 16 else host
+
+
+def default_dicom_port(dicom_host: str = "127.0.0.1") -> int:
+    configured = _local_horos_preference("AEPORT", dicom_host)
+    if configured:
+        try:
+            port = int(configured)
+        except ValueError:
+            pass
+        else:
+            if 1 <= port <= 65535:
+                return port
+    return 11112
 
 
 def check_dicom_listener(host: str, port: int, called_ae: str, calling_ae: str) -> None:
@@ -45,7 +68,7 @@ def check_dicom_listener(host: str, port: int, called_ae: str, calling_ae: str) 
     message = (
         f"Falha ao verificar o listener DICOM do Horos em {host}:{port} "
         f"(Called AE Title: {called_ae!r}). Confira o listener e use "
-        "--dicom-called-ae com o AE Title configurado no Horos."
+        "--dicom-port e --dicom-called-ae com os valores configurados no Horos."
     )
     try:
         from pynetdicom import AE
@@ -169,7 +192,7 @@ def send_dicom_files_via_listener(files: list[Path], host: str, port: int, calle
 
     listener_hint = (
         f"Listener DICOM do Horos em {host}:{port}, AE Title destino '{called_ae}'. "
-        "Confira o listener e use --dicom-called-ae com o AE Title configurado no Horos."
+        "Confira o listener e use --dicom-port e --dicom-called-ae com os valores configurados no Horos."
     )
     try:
         from pynetdicom import AE
